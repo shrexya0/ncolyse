@@ -4,7 +4,7 @@ import {
   CATEGORIES,
   formatUpcomingHeading,
 } from '../services/taskStorage'
-import { PlusIcon, SparklesIcon } from './Icons'
+import { PlusIcon } from './Icons'
 import TaskRow from './TaskRow'
 
 function sortByAiOrder(list) {
@@ -24,9 +24,7 @@ export default function CenterTasksColumn() {
     setSelectedCategory,
     todayKey,
     openCreateModal,
-    openEditModal,
     loadingTasks,
-    aiState,
   } = useTasks()
 
   const activeTasks = useMemo(
@@ -44,7 +42,8 @@ export default function CenterTasksColumn() {
       activeTasks.filter(
         (task) =>
           task.requiresImmediateAttention ||
-          (task.dueDate && task.dueDate <= todayKey)
+          (task.dueDate && task.dueDate <= todayKey) ||
+          (!task.dueDate && ['Critical', 'High'].includes(task.priority))
       ),
     [activeTasks, todayKey]
   )
@@ -70,9 +69,11 @@ export default function CenterTasksColumn() {
   const tasksThatCanWait = useMemo(
     () =>
       activeTasks.filter(
-        (task) => !task.requiresImmediateAttention && !task.dueDate
+        (task) =>
+          !todayRecommended.some((recommended) => recommended.id === task.id) &&
+          !task.dueDate
       ),
-    [activeTasks]
+    [activeTasks, todayRecommended]
   )
 
   const upcomingCount = upcomingGrouped.reduce(
@@ -80,23 +81,12 @@ export default function CenterTasksColumn() {
     0
   )
 
-  const firstTask = aiState.topTask
-
   return (
     <section aria-label="My Tasks" className="flex flex-col gap-4 min-w-0">
-      {/* Header + Add Task Button */}
-      <div className="flex items-center justify-between gap-3 px-1">
+      <div className="flex items-center gap-3 px-1">
         <h1 className="text-[26px] font-bold tracking-tight text-[#F5F5F5]">
           My Tasks
         </h1>
-        <button
-          type="button"
-          onClick={() => openCreateModal()}
-          aria-label="Add new task"
-          className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] text-[#171717] flex items-center justify-center hover:bg-white transition cursor-pointer"
-        >
-          <PlusIcon className="w-5 h-5" />
-        </button>
       </div>
 
       {/* Category Filter Pills (AI-assigned categories) */}
@@ -109,13 +99,14 @@ export default function CenterTasksColumn() {
               key={category}
               type="button"
               onClick={() => setSelectedCategory(category)}
+              aria-pressed={isActive}
               className={`rounded-full px-4 py-1.5 text-sm font-medium border transition cursor-pointer ${
                 isActive
                   ? 'border-[#F5F5F5] text-[#F5F5F5] bg-[#242424]'
                   : 'border-[#414141] text-[#AFAFAF] hover:border-[#707070] hover:text-[#F5F5F5]'
               }`}
             >
-              {category === 'All' ? `All (${count})` : category}
+              {category === 'All' ? `All (${count})` : `${category} (${count})`}
             </button>
           )
         })}
@@ -135,45 +126,11 @@ export default function CenterTasksColumn() {
               Ordered by Gemini global priority
             </p>
           </div>
-          <div className="flex items-center gap-2.5 text-xs font-semibold text-[#171717]/80">
-            <button
-              type="button"
-              onClick={() => openCreateModal()}
-              aria-label="Add natural language task"
-              className="p-1 rounded-full hover:bg-black/10 transition cursor-pointer"
-            >
-              <PlusIcon className="w-4 h-4 text-[#171717]" />
-            </button>
-            <span className="tabular-nums">{todayRecommended.length}</span>
+          <div className="rounded-full bg-black/10 px-3 py-1 text-xs font-semibold text-[#171717]/80">
+            {todayRecommended.length}{' '}
+            {todayRecommended.length === 1 ? 'task' : 'tasks'}
           </div>
         </div>
-
-        {/* What Should I Do First? explanation banner */}
-        {firstTask && (
-          <button
-            type="button"
-            onClick={() => openEditModal(firstTask)}
-            className="w-full text-left mb-3 rounded-2xl bg-[#171717] text-[#F5F5F5] px-3.5 py-2.5 hover:opacity-95 transition cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#9DDDD0]">
-                <SparklesIcon className="w-3.5 h-3.5" />
-                <span>What should I do first?</span>
-              </span>
-              <span className="rounded-full bg-[#E49585] px-2 py-0.5 text-[10px] font-bold text-[#171717]">
-                #1 · {firstTask.priority}
-              </span>
-            </div>
-            <p className="mt-1 text-sm font-semibold text-[#F5F5F5] truncate">
-              {firstTask.title}
-            </p>
-            {firstTask.priorityReason && (
-              <p className="mt-0.5 text-[11px] leading-snug text-[#AFAFAF]">
-                {firstTask.priorityReason}
-              </p>
-            )}
-          </button>
-        )}
 
         <div className="flex flex-col gap-2">
           {loadingTasks ? (
@@ -189,14 +146,16 @@ export default function CenterTasksColumn() {
               <p className="text-sm font-medium text-[#171717]/75">
                 No urgent tasks for today yet.
               </p>
-              <button
-                type="button"
-                onClick={() => openCreateModal()}
-                className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:opacity-90 transition cursor-pointer"
-              >
-                <PlusIcon className="w-3.5 h-3.5" />
-                <span>Add Natural-Language Task</span>
-              </button>
+              {activeTasks.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openCreateModal()}
+                  className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:opacity-90 transition cursor-pointer"
+                >
+                  <PlusIcon className="w-3.5 h-3.5" />
+                  <span>Add Natural-Language Task</span>
+                </button>
+              )}
             </div>
           )}
         </div>

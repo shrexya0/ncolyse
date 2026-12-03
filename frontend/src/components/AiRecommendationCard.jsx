@@ -3,14 +3,17 @@ import { formatShortDate } from '../services/taskStorage'
 import { RefreshIcon, SparklesIcon } from './Icons'
 
 export default function AiRecommendationCard() {
-  const { aiState, refreshAiRecommendation, openEditModal } = useTasks()
+  const { aiState, loadingTasks, refreshAiRecommendation, openEditModal } =
+    useTasks()
   const { loading, backendHealthy, topTask, checkedAt } = aiState
 
-  const statusBadge = !backendHealthy
-    ? 'Backend Offline'
-    : topTask
-      ? 'Global Order Active'
-      : 'Ready for Tasks'
+  const statusBadge = loadingTasks
+    ? 'Loading Tasks'
+    : !backendHealthy
+      ? 'Backend Offline'
+      : topTask
+        ? 'Global Order Active'
+        : 'Ready for Tasks'
 
   return (
     <section
@@ -57,9 +60,11 @@ export default function AiRecommendationCard() {
             </button>
           ) : (
             <p className="mt-0.5 text-sm font-medium text-[#AFAFAF]">
-              {backendHealthy
-                ? 'No active tasks yet'
-                : 'Backend API unavailable'}
+              {loadingTasks
+                ? 'Loading tasks from SQLite...'
+                : backendHealthy
+                  ? 'No active tasks yet'
+                  : 'Backend API unavailable'}
             </p>
           )}
         </div>

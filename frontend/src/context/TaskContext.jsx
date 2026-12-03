@@ -29,6 +29,10 @@ export function TaskProvider({ children }) {
     () => toDateKey(addDays(referenceDate, 1)),
     [referenceDate]
   )
+  const nextWeekKey = useMemo(
+    () => toDateKey(addDays(referenceDate, 7)),
+    [referenceDate]
+  )
   const weekDays = useMemo(() => getWeekDays(referenceDate), [referenceDate])
 
   const [selectedDate, setSelectedDate] = useState(todayKey)
@@ -168,6 +172,8 @@ export function TaskProvider({ children }) {
         const ordered = await reprioritizeTasksApi()
         setTasks(ordered)
         setApiError('')
+      } else {
+        setApiError('Backend API unavailable. Check your connection and retry.')
       }
     } catch (err) {
       setApiError(err.message || 'Failed to re-evaluate global AI priority.')
@@ -223,8 +229,14 @@ export function TaskProvider({ children }) {
   const metrics = useMemo(() => {
     const activeTasks = tasks.filter((t) => !t.completed)
     const completedTasks = tasks.filter((t) => t.completed)
+    const weekStartKey = weekDays[0].dateKey
+    const weekEndKey = weekDays[weekDays.length - 1].dateKey
+    const weekTasks = tasks.filter(
+      (t) => t.dueDate && t.dueDate >= weekStartKey && t.dueDate <= weekEndKey
+    )
+    const weekCompletedTasks = weekTasks.filter((t) => t.completed)
     const upcomingTasks = activeTasks.filter(
-      (t) => t.dueDate && t.dueDate > todayKey
+      (t) => t.dueDate && t.dueDate > todayKey && t.dueDate <= nextWeekKey
     )
     const dueTomorrowCount = activeTasks.filter(
       (t) => t.dueDate === tomorrowKey
@@ -238,6 +250,10 @@ export function TaskProvider({ children }) {
       tasks.length > 0
         ? Math.round((completedTasks.length / tasks.length) * 100)
         : 0
+    const weeklyCompletionRate =
+      weekTasks.length > 0
+        ? Math.round((weekCompletedTasks.length / weekTasks.length) * 100)
+        : 0
 
     const weeklyBars = weekDays.map((day) => {
       const dayTasks = tasks.filter((t) => t.dueDate === day.dateKey)
@@ -245,9 +261,7 @@ export function TaskProvider({ children }) {
       const pct =
         dayTasks.length > 0 ? Math.round((done / dayTasks.length) * 100) : 0
       const dateObj = parseDateKey(day.dateKey)
-      const shortDay = `${day.dayNumber} ${dateObj
-        .toLocaleDateString('en-US', { weekday: 'narrow' })
-        .toUpperCase()}`
+      const shortDay = dateObj.toLocaleDateString('en-US', { weekday: 'short' })
       return {
         dateKey: day.dateKey,
         label: shortDay,
@@ -261,14 +275,19 @@ export function TaskProvider({ children }) {
     return {
       totalCount: tasks.length,
       activeCount: activeTasks.length,
+      pendingCount: activeTasks.filter((t) => t.status === 'Pending').length,
+      inProgressCount: activeTasks.filter((t) => t.status === 'In Progress').length,
       completedCount: completedTasks.length,
       upcomingCount: upcomingTasks.length,
       dueTomorrowCount,
       dueTodayCount,
       completionRate,
+      weeklyCompletionRate,
+      weeklyCompletedCount: weekCompletedTasks.length,
+      weeklyTaskCount: weekTasks.length,
       weeklyBars,
     }
-  }, [tasks, tomorrowKey, todayKey, weekDays, selectedDate])
+  }, [tasks, tomorrowKey, todayKey, nextWeekKey, weekDays, selectedDate])
 
   const topAiTask = useMemo(() => selectTopGeminiTask(tasks), [tasks])
 

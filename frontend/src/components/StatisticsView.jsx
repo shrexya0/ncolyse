@@ -48,7 +48,7 @@ export default function StatisticsView() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-[24px] bg-[#9DDDD0] p-5 text-[#171717]">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#171717]/75">
-            Completion Rate
+            All-Time Completion Rate
           </span>
           <p className="mt-2 text-4xl font-bold tracking-tight">
             {metrics.completionRate}%

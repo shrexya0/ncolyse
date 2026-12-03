@@ -60,14 +60,15 @@ export function inferPeriodFromTime(time24) {
 }
 
 export function getWeekDays(referenceDate = new Date()) {
+  const firstDay = addDays(referenceDate, -((referenceDate.getDay() + 6) % 7))
   const days = []
-  for (let offset = -1; offset <= 5; offset += 1) {
-    const d = addDays(referenceDate, offset)
+  for (let offset = 0; offset < 7; offset += 1) {
+    const d = addDays(firstDay, offset)
     days.push({
       dateKey: toDateKey(d),
       weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
       dayNumber: d.getDate(),
-      isToday: offset === 0,
+      isToday: toDateKey(d) === toDateKey(referenceDate),
     })
   }
   return days

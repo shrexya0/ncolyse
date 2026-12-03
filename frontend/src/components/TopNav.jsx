@@ -39,7 +39,7 @@ export default function TopNav() {
         {/* Left Navigation Links */}
         <nav
           aria-label="Primary navigation"
-          className="flex items-center gap-1 sm:gap-4"
+          className="flex items-center gap-1 sm:gap-3"
         >
           <button
             type="button"
@@ -70,10 +70,10 @@ export default function TopNav() {
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-medium text-[#AFAFAF] hover:text-[#F5F5F5] hover:bg-[#2E2E2E]/60 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#E49585] px-3 py-1.5 text-sm font-semibold text-[#171717] hover:bg-[#edaa9c] transition cursor-pointer"
           >
             <PlusIcon className="w-4 h-4" />
-            <span className="hidden xs:inline sm:inline">Add Task</span>
+            <span>Add Task</span>
           </button>
         </nav>
 
@@ -82,14 +82,13 @@ export default function TopNav() {
           type="button"
           onClick={() => setActiveTab('home')}
           className="order-first sm:order-none flex items-center gap-2 text-[#F5F5F5] cursor-pointer group"
-          title="Prioritask Home"
+          title="Ncolyse Home"
         >
-          <span className="relative inline-flex items-center justify-center text-2xl font-black tracking-tight leading-none">
-            P
-            <span className="absolute -top-0.5 -right-2 h-2 w-2 rounded-full bg-[#E49585]" />
+          <span className="text-xl font-black tracking-tight leading-none">
+            Ncolyse
           </span>
-          <span className="text-sm font-semibold tracking-wide text-[#F5F5F5]/90 group-hover:text-white hidden md:inline ml-1">
-            Prioritask
+          <span aria-hidden="true" className="-ml-2 -mt-3 text-[#E49585]">
+            ✦
           </span>
         </button>
 
@@ -100,7 +99,7 @@ export default function TopNav() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search"
+              placeholder="Search tasks..."
               aria-label="Search tasks"
               className="w-full rounded-xl bg-[#343434] pl-3.5 pr-9 py-2 text-sm text-[#F5F5F5] placeholder-[#AFAFAF] outline-none border border-transparent focus:border-[#414141] transition"
             />
@@ -169,17 +168,6 @@ export default function TopNav() {
                     className="w-full text-left px-3 py-2 rounded-xl text-sm text-[#F5F5F5] hover:bg-[#292929] transition cursor-pointer"
                   >
                     Productivity Statistics
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      openCreateModal()
-                      setMenuOpen(false)
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-sm text-[#F5F5F5] hover:bg-[#292929] transition cursor-pointer"
-                  >
-                    Create New Task
                   </button>
                 </div>
 
