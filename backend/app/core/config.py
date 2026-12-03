@@ -92,7 +92,7 @@ def verify_environment() -> dict[str, Any]:
         "gemini_model": settings.GEMINI_MODEL,
     }
 
-    if not env_exists:
+    if not loaded_key and not env_exists:
         logger.warning("Environment file not found at %s", ENV_FILE)
     elif not loaded_key:
         logger.warning("GEMINI_API_KEY is empty or missing in %s", ENV_FILE)
@@ -102,10 +102,17 @@ def verify_environment() -> dict[str, Any]:
             ENV_FILE,
             len(loaded_key),
         )
-    else:
+    elif env_exists:
         logger.info(
             "Environment verified from %s (GEMINI_API_KEY loaded, length=%d, model=%s)",
             ENV_FILE,
+            len(loaded_key),
+            settings.GEMINI_MODEL,
+        )
+    else:
+        logger.info(
+            "Environment verified from process environment "
+            "(GEMINI_API_KEY loaded, length=%d, model=%s)",
             len(loaded_key),
             settings.GEMINI_MODEL,
         )
