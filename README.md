@@ -6,7 +6,7 @@
 
 A simple, AI-powered workspace that helps you organize your tasks, figure out what needs attention first, and plan your day.
 
-<img src="docs/images/ncolyse" alt="Ncolyse Dashboard" width="100%">
+<img src="docs/images/ncloyse.png" alt="Ncolyse Dashboard" width="100%">
 
 [Backend Image](https://hub.docker.com/r/shreyajolapara/ncolyse-backend) · [Frontend Image](https://hub.docker.com/r/shreyajolapara/ncolyse-frontend)
 
@@ -36,6 +36,7 @@ cd ncolyse
 ```
 
 **Backend**
+
 ```bash
 cd backend
 pip install -r requirements.txt
