@@ -6,7 +6,7 @@
 
 An AI-powered task management workspace designed to help you organize, prioritize, and manage your day.
 
-![Ncolyse Dashboard](docs/images/ncolyse-dashboard.png)
+![Ncolyse Dashboard](docs/images/ncolyse.png)
 
 [Backend Image](https://hub.docker.com/r/shreyajolapara/ncolyse-backend) · [Frontend Image](https://hub.docker.com/r/shreyajolapara/ncolyse-frontend)
 
