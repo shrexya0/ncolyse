@@ -18,18 +18,18 @@ export default function AiRecommendationCard() {
   return (
     <section
       aria-label="Gemini AI Recommendation"
-      className="rounded-[24px] bg-[#242424] border border-[#9DDDD0]/25 p-4 text-[#F5F5F5]"
+      className="rounded-[24px] bg-[#1d1f1e] border border-[#d6ff62]/20 p-4 text-[#f5f7f2]"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-[#9DDDD0]/15 text-[#9DDDD0]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-[#d6ff62]/15 text-[#d6ff62]">
             <SparklesIcon className="w-4 h-4" />
           </span>
           <div>
             <h3 className="text-sm font-semibold text-[#F5F5F5] leading-tight">
               What Should I Do First?
             </h3>
-            <p className="text-[11px] text-[#9DDDD0]">{statusBadge}</p>
+            <p className="text-[11px] text-[#d6ff62]">{statusBadge}</p>
           </div>
         </div>
 
@@ -38,14 +38,14 @@ export default function AiRecommendationCard() {
           onClick={refreshAiRecommendation}
           disabled={loading}
           title="Re-evaluate global execution order with Gemini"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#414141] bg-[#292929] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#9DDDD0]/60 hover:text-[#9DDDD0] disabled:opacity-50 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#383c39] bg-[#252825] px-2.5 py-1 text-[11px] font-medium text-[#f5f7f2] hover:border-[#d6ff62]/60 hover:text-[#d6ff62] disabled:opacity-50 transition cursor-pointer"
         >
           <RefreshIcon className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
           <span>{loading ? 'Ordering' : 'Refresh'}</span>
         </button>
       </div>
 
-      <div className="mt-3.5 space-y-2.5 rounded-2xl bg-[#292929] p-3">
+      <div className="mt-3.5 space-y-2.5 rounded-2xl bg-[#242725] p-3">
         <div>
           <span className="text-[10px] uppercase tracking-wider text-[#AFAFAF]">
             #1 Recommended Task
@@ -54,7 +54,7 @@ export default function AiRecommendationCard() {
             <button
               type="button"
               onClick={() => openEditModal(topTask)}
-              className="mt-0.5 block w-full text-left text-sm font-medium text-[#F5F5F5] hover:text-[#9DDDD0] transition cursor-pointer truncate"
+              className="mt-0.5 block w-full text-left text-sm font-medium text-[#f5f7f2] hover:text-[#d6ff62] transition cursor-pointer truncate"
             >
               {topTask.title}
             </button>
@@ -74,7 +74,7 @@ export default function AiRecommendationCard() {
             <span className="text-[10px] uppercase tracking-wider text-[#AFAFAF] block">
               AI Priority
             </span>
-            <span className="inline-flex items-center rounded-full bg-[#E49585]/15 px-2 py-0.5 text-[11px] font-medium text-[#E49585] mt-0.5">
+            <span className="inline-flex items-center rounded-full bg-[#3861ff]/15 px-2 py-0.5 text-[11px] font-medium text-[#91a9ff] mt-0.5">
               {topTask ? topTask.priority : 'None'}
             </span>
           </div>

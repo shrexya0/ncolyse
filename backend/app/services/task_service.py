@@ -54,19 +54,22 @@ def _apply_global_ranking(
         target.clarification_question = item.clarification_question
 
 
-def _get_active_pending_tasks(db: Session) -> list[Task]:
-    """Retrieve all non-completed tasks ordered by current AI rank."""
+def _get_active_pending_tasks(db: Session, owner_id: int) -> list[Task]:
+    """Retrieve one user's non-completed tasks ordered by current AI rank."""
     stmt = (
         select(Task)
-        .where(Task.status != TaskStatus.COMPLETED.value)
+        .where(
+            Task.owner_id == owner_id,
+            Task.status != TaskStatus.COMPLETED.value,
+        )
         .order_by(Task.ai_order.asc().nulls_last(), Task.id.asc())
     )
     return list(db.scalars(stmt).all())
 
 
-def _compact_active_orders(db: Session) -> None:
+def _compact_active_orders(db: Session, owner_id: int) -> None:
     """Re-number remaining active tasks sequentially (1..N) without calling Gemini."""
-    active = _get_active_pending_tasks(db)
+    active = _get_active_pending_tasks(db, owner_id)
     for idx, item in enumerate(active, start=1):
         item.ai_order = idx
 
@@ -83,9 +86,9 @@ def _has_material_text_change(task: Task, updates: dict) -> bool:
     return False
 
 
-def create_task(db: Session, payload: TaskCreate) -> Task:
-    """Analyze a natural-language task, compare all pending tasks globally, and persist."""
-    existing_pending = _get_active_pending_tasks(db)
+def create_task(db: Session, payload: TaskCreate, owner_id: int) -> Task:
+    """Analyze and rank the current user's tasks, then persist the new task."""
+    existing_pending = _get_active_pending_tasks(db, owner_id)
     clean_desc = (payload.description or "").strip() or None
 
     analysis = analyze_new_task(
@@ -95,6 +98,7 @@ def create_task(db: Session, payload: TaskCreate) -> Task:
     )
 
     task = Task(
+        owner_id=owner_id,
         title=payload.title,
         description=clean_desc,
         status=TaskStatus.PENDING.value,
@@ -133,12 +137,13 @@ def create_task(db: Session, payload: TaskCreate) -> Task:
 
 def get_tasks(
     db: Session,
+    owner_id: int,
     category: TaskCategory | None = None,
     priority: TaskPriority | None = None,
     status: TaskStatus | None = None,
 ) -> list[Task]:
     """Return tasks ordered by active AI execution rank first, then completed tasks."""
-    stmt = select(Task)
+    stmt = select(Task).where(Task.owner_id == owner_id)
 
     if category is not None:
         stmt = stmt.where(Task.category == category.value)
@@ -159,13 +164,19 @@ def get_tasks(
     return list(db.scalars(stmt).all())
 
 
-def get_task_by_id(db: Session, task_id: int) -> Task | None:
-    """Fetch a single task by primary key ID."""
-    return db.get(Task, task_id)
+def get_task_by_id(db: Session, task_id: int, owner_id: int) -> Task | None:
+    """Fetch a task only when it belongs to the requesting user."""
+    stmt = select(Task).where(Task.id == task_id, Task.owner_id == owner_id)
+    return db.scalar(stmt)
 
 
-def update_task(db: Session, task: Task, payload: TaskUpdate) -> Task:
-    """Update a task; run Gemini re-evaluation & global ranking only on material text changes."""
+def update_task(
+    db: Session,
+    task: Task,
+    payload: TaskUpdate,
+    owner_id: int,
+) -> Task:
+    """Update a task and re-rank only the current user's tasks."""
     updates = payload.model_dump(exclude_unset=True)
     material_change = _has_material_text_change(task, updates)
 
@@ -178,7 +189,7 @@ def update_task(db: Session, task: Task, payload: TaskUpdate) -> Task:
                 else task.description
             )
             other_pending = [
-                t for t in _get_active_pending_tasks(db) if t.id != task.id
+                t for t in _get_active_pending_tasks(db, owner_id) if t.id != task.id
             ]
 
             analysis = reevaluate_updated_task(
@@ -201,7 +212,7 @@ def update_task(db: Session, task: Task, payload: TaskUpdate) -> Task:
 
         if material_change and task.status != TaskStatus.COMPLETED.value:
             other_pending = [
-                t for t in _get_active_pending_tasks(db) if t.id != task.id
+                t for t in _get_active_pending_tasks(db, owner_id) if t.id != task.id
             ]
             all_pending = [*other_pending, task]
             if len(all_pending) == 1:
@@ -214,9 +225,9 @@ def update_task(db: Session, task: Task, payload: TaskUpdate) -> Task:
                 _apply_global_ranking(all_pending, ranking)
         elif not material_change and "status" in updates:
             if task.status == TaskStatus.COMPLETED.value:
-                _compact_active_orders(db)
+                _compact_active_orders(db, owner_id)
             elif task.ai_order is None:
-                active = _get_active_pending_tasks(db)
+                active = _get_active_pending_tasks(db, owner_id)
                 max_order = max((t.ai_order or 0 for t in active if t.id != task.id), default=0)
                 task.ai_order = max_order + 1
 
@@ -231,9 +242,9 @@ def update_task(db: Session, task: Task, payload: TaskUpdate) -> Task:
         raise
 
 
-def reprioritize_pending_tasks(db: Session) -> list[Task]:
-    """Explicitly run global Gemini comparison across all active pending tasks."""
-    pending = _get_active_pending_tasks(db)
+def reprioritize_pending_tasks(db: Session, owner_id: int) -> list[Task]:
+    """Explicitly run Gemini comparison across one user's active tasks."""
+    pending = _get_active_pending_tasks(db, owner_id)
     if not pending:
         return []
 
@@ -241,18 +252,18 @@ def reprioritize_pending_tasks(db: Session) -> list[Task]:
         ranking = generate_recommended_task_order(pending)
         _apply_global_ranking(pending, ranking)
         db.commit()
-        return get_tasks(db)
+        return get_tasks(db, owner_id)
     except Exception:
         db.rollback()
         raise
 
 
-def delete_task(db: Session, task: Task) -> None:
-    """Delete a task permanently and compact remaining execution ranks."""
+def delete_task(db: Session, task: Task, owner_id: int) -> None:
+    """Delete a task permanently and compact that user's execution ranks."""
     try:
         db.delete(task)
         db.flush()
-        _compact_active_orders(db)
+        _compact_active_orders(db, owner_id)
         db.commit()
     except SQLAlchemyError:
         db.rollback()

@@ -1,0 +1,229 @@
+name: Build and deploy Ncolyse
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Deploy a commit SHA or roll back to an explicitly supplied tag"
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - rollback
+      rollback_tag:
+        description: "Previously known immutable Git commit SHA tag (required for rollback)"
+        required: false
+        type: string
+      release_tag:
+        description: "Optional additional release tag, for example 1.0"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Publish images and deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Determine deployment action
+        id: action
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "mode=${{ inputs.action }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=deploy" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate rollback tag
+        if: steps.action.outputs.mode == 'rollback'
+        shell: bash
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+        run: |
+          if [[ -z "$ROLLBACK_TAG" ]]; then
+            echo "rollback_tag is required for rollback mode." >&2
+            exit 1
+          fi
+          if [[ ! "$ROLLBACK_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "rollback_tag must contain only letters, numbers, dots, underscores, and hyphens." >&2
+            exit 1
+          fi
+          echo "rollback_tag format validated."
+
+      - name: Validate optional release tag
+        if: steps.action.outputs.mode == 'deploy'
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ -n "$RELEASE_TAG" && ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "release_tag must contain only letters, numbers, dots, underscores, and hyphens." >&2
+            exit 1
+          fi
+
+      - name: Check out repository
+        if: steps.action.outputs.mode == 'deploy'
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        if: steps.action.outputs.mode == 'deploy'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compose immutable image tags
+        if: steps.action.outputs.mode == 'deploy'
+        id: image_tags
+        shell: bash
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          {
+            echo 'backend<<EOF'
+            echo "shreyajolapara/ncolyse-backend:${COMMIT_SHA}"
+            if [[ -n "$RELEASE_TAG" ]]; then
+              echo "shreyajolapara/ncolyse-backend:${RELEASE_TAG}"
+            fi
+            echo 'EOF'
+            echo 'frontend<<EOF'
+            echo "shreyajolapara/ncolyse-frontend:${COMMIT_SHA}"
+            if [[ -n "$RELEASE_TAG" ]]; then
+              echo "shreyajolapara/ncolyse-frontend:${RELEASE_TAG}"
+            fi
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate with Docker Hub
+        if: steps.action.outputs.mode == 'deploy'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and publish immutable backend image
+        if: steps.action.outputs.mode == 'deploy'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.image_tags.outputs.backend }}
+
+      - name: Build and publish immutable frontend image
+        if: steps.action.outputs.mode == 'deploy'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          push: true
+          tags: ${{ steps.image_tags.outputs.frontend }}
+
+      - name: Deploy or roll back on EC2
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          DEPLOYMENT_ACTION: ${{ steps.action.outputs.mode }}
+          DEPLOYMENT_TAG: ${{ inputs.rollback_tag || github.sha }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          EC2_PROJECT_DIR: ${{ secrets.EC2_PROJECT_DIR }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_SSH_USERNAME }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          port: ${{ secrets.EC2_SSH_PORT }}
+          fingerprint: ${{ secrets.EC2_SSH_FINGERPRINT }}
+          script_stop: true
+          envs: DEPLOYMENT_ACTION,DEPLOYMENT_TAG,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,EC2_PROJECT_DIR
+          script: |
+            set -Eeuo pipefail
+
+            cleanup_docker_login() {
+              docker logout >/dev/null 2>&1 || true
+            }
+            trap cleanup_docker_login EXIT
+
+            if [[ -z "${EC2_PROJECT_DIR:-}" ]]; then
+              echo "EC2_PROJECT_DIR is not configured." >&2
+              exit 1
+            fi
+
+            cd "$EC2_PROJECT_DIR"
+            if [[ ! -f docker-compose.yml ]]; then
+              echo "docker-compose.yml was not found in the configured EC2 project directory." >&2
+              exit 1
+            fi
+            if [[ ! -f backend/.env ]]; then
+              echo "backend/.env is missing. It is intentionally not created or overwritten by deployment." >&2
+              exit 1
+            fi
+            if [[ -z "${DOCKERHUB_USERNAME:-}" || -z "${DOCKERHUB_TOKEN:-}" ]]; then
+              echo "Docker Hub credentials are not configured." >&2
+              exit 1
+            fi
+
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+            export NCOLYSE_BACKEND_IMAGE="shreyajolapara/ncolyse-backend"
+            export NCOLYSE_FRONTEND_IMAGE="shreyajolapara/ncolyse-frontend"
+            export NCOLYSE_DEPLOYMENT_TAG="$DEPLOYMENT_TAG"
+
+            STATE_FILE=".ncolyse-deployed-images.env"
+            PREVIOUS_DEPLOYMENT_TAG=""
+            if [[ -f "$STATE_FILE" ]]; then
+              PREVIOUS_DEPLOYMENT_TAG="$(sed -n 's/^NCOLYSE_DEPLOYMENT_TAG=//p' "$STATE_FILE" | tail -n 1)"
+            fi
+
+            deploy_current_tag() {
+              docker compose pull backend frontend
+              docker compose up -d --no-build backend frontend
+              docker compose ps backend frontend
+            }
+
+            rollback_previous_tag() {
+              if [[ -z "$PREVIOUS_DEPLOYMENT_TAG" ]]; then
+                echo "Automatic rollback could not run because no previous deployment tag is recorded." >&2
+                return 1
+              fi
+              echo "Deployment failed; attempting rollback to the previously recorded immutable tag."
+              export NCOLYSE_DEPLOYMENT_TAG="$PREVIOUS_DEPLOYMENT_TAG"
+              docker compose pull backend frontend
+              docker compose up -d --no-build backend frontend
+              docker compose ps backend frontend
+
+              STATE_TMP="${STATE_FILE}.tmp"
+              printf 'NCOLYSE_BACKEND_IMAGE=shreyajolapara/ncolyse-backend\n' > "$STATE_TMP"
+              printf 'NCOLYSE_FRONTEND_IMAGE=shreyajolapara/ncolyse-frontend\n' >> "$STATE_TMP"
+              printf 'NCOLYSE_DEPLOYMENT_TAG=%s\n' "$PREVIOUS_DEPLOYMENT_TAG" >> "$STATE_TMP"
+              mv "$STATE_TMP" "$STATE_FILE"
+            }
+
+            if [[ "$DEPLOYMENT_ACTION" == "rollback" ]]; then
+              echo "Rolling back to an explicitly supplied immutable image tag."
+              docker compose pull backend frontend
+              if ! docker compose up -d --no-build backend frontend; then
+                echo "Rollback deployment failed." >&2
+                exit 1
+              fi
+              docker compose ps backend frontend
+            else
+              if ! deploy_current_tag; then
+                if ! rollback_previous_tag; then
+                  exit 1
+                fi
+                echo "Automatic rollback completed, but deployment failed." >&2
+                exit 1
+              fi
+            fi
+
+            STATE_TMP="${STATE_FILE}.tmp"
+            printf 'NCOLYSE_BACKEND_IMAGE=shreyajolapara/ncolyse-backend\n' > "$STATE_TMP"
+            printf 'NCOLYSE_FRONTEND_IMAGE=shreyajolapara/ncolyse-frontend\n' >> "$STATE_TMP"
+            printf 'NCOLYSE_DEPLOYMENT_TAG=%s\n' "$DEPLOYMENT_TAG" >> "$STATE_TMP"
+            mv "$STATE_TMP" "$STATE_FILE"

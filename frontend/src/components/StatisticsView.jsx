@@ -1,10 +1,12 @@
+import { useNavigate } from 'react-router-dom'
 import { useTasks } from '../hooks/useTasks'
 import { PRIORITIES, TASK_CATEGORIES } from '../services/taskStorage'
 import AiRecommendationCard from './AiRecommendationCard'
 import { ArrowRightIcon } from './Icons'
 
 export default function StatisticsView() {
-  const { tasks, metrics, setActiveTab } = useTasks()
+  const { tasks, metrics } = useTasks()
+  const navigate = useNavigate()
 
   const categoryBreakdown = TASK_CATEGORIES.map((category) => {
     const items = tasks.filter((t) => t.category === category)
@@ -36,8 +38,8 @@ export default function StatisticsView() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('home')}
-          className="inline-flex items-center gap-2 rounded-full bg-[#242424] border border-[#414141] px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#A9C9E8] transition cursor-pointer"
+          onClick={() => navigate('/dashboard')}
+          className="inline-flex items-center gap-2 rounded-full bg-[#242424] border border-[#414141] px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#3861ff] transition cursor-pointer"
         >
           <span>Back to Dashboard</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -46,7 +48,7 @@ export default function StatisticsView() {
 
       {/* Top KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-[24px] bg-[#9DDDD0] p-5 text-[#171717]">
+        <div className="rounded-[24px] bg-[#d6ff62] p-5 text-[#111310]">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#171717]/75">
             All-Time Completion Rate
           </span>
@@ -58,7 +60,7 @@ export default function StatisticsView() {
           </p>
         </div>
 
-        <div className="rounded-[24px] bg-[#A9C9E8] p-5 text-[#171717]">
+        <div className="rounded-[24px] bg-[#3861ff] p-5 text-white">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#171717]/75">
             Active Workload
           </span>
@@ -70,7 +72,7 @@ export default function StatisticsView() {
           </p>
         </div>
 
-        <div className="rounded-[24px] bg-[#E49585] p-5 text-[#171717]">
+        <div className="rounded-[24px] bg-[#242725] border border-[#383c39] p-5 text-[#f5f7f2]">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#171717]/75">
             Completed Tasks
           </span>
@@ -147,7 +149,7 @@ export default function StatisticsView() {
                 <div className="h-2 w-full rounded-full bg-[#343434] overflow-hidden">
                   <div
                     style={{ width: `${item.rate}%` }}
-                    className="h-full rounded-full bg-[#9DDDD0] transition-all duration-300"
+                    className="h-full rounded-full bg-[#d6ff62] transition-all duration-300"
                   />
                 </div>
               </div>

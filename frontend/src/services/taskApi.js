@@ -58,7 +58,9 @@ export async function fetchTasksApi(filters = {}) {
     params.set('status', filters.status)
   }
   const qs = params.toString()
-  const res = await fetch(qs ? `${TASKS_ENDPOINT}?${qs}` : TASKS_ENDPOINT)
+  const res = await fetch(qs ? `${TASKS_ENDPOINT}?${qs}` : TASKS_ENDPOINT, {
+    credentials: 'same-origin',
+  })
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res))
   }
@@ -74,6 +76,7 @@ export async function createTaskApi(input) {
 
   const res = await fetch(TASKS_ENDPOINT, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
@@ -96,6 +99,7 @@ export async function updateTaskApi(id, updates) {
 
   const res = await fetch(`${TASKS_ENDPOINT}/${id}`, {
     method: 'PUT',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
@@ -108,6 +112,7 @@ export async function updateTaskApi(id, updates) {
 export async function reprioritizeTasksApi() {
   const res = await fetch(`${TASKS_ENDPOINT}/prioritize`, {
     method: 'POST',
+    credentials: 'same-origin',
   })
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res))
@@ -119,6 +124,7 @@ export async function reprioritizeTasksApi() {
 export async function deleteTaskApi(id) {
   const res = await fetch(`${TASKS_ENDPOINT}/${id}`, {
     method: 'DELETE',
+    credentials: 'same-origin',
   })
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res))

@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./data/prioritask.db"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
+    GOOGLE_OAUTH_REDIRECT_URI: str = ""
+    SESSION_SECRET_KEY: str = ""
+    AUTH_COOKIE_SECURE: bool = True
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE),

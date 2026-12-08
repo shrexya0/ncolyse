@@ -92,7 +92,7 @@ export function TaskProvider({ children }) {
   const addTask = useCallback(
     async (input) => {
       const created = await createTaskApi(input)
-      // Refresh full globally ordered list returned by SQLite + Gemini
+      // Refresh this account's ordered task list returned by SQLite + Gemini
       const ordered = await fetchTasksApi()
       setTasks(ordered)
       setBackendHealthy(true)
@@ -176,7 +176,7 @@ export function TaskProvider({ children }) {
         setApiError('Backend API unavailable. Check your connection and retry.')
       }
     } catch (err) {
-      setApiError(err.message || 'Failed to re-evaluate global AI priority.')
+      setApiError(err.message || "Failed to re-evaluate this account's task priorities.")
     } finally {
       setAiCheckedAt(
         new Date().toLocaleTimeString([], {

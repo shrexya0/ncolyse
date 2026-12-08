@@ -1,8 +1,10 @@
 services:
   backend:
+    image: "${NCOLYSE_BACKEND_IMAGE:-shreyajolapara/ncolyse-backend}:${NCOLYSE_DEPLOYMENT_TAG:-1.0}"
     build:
       context: .
       dockerfile: backend/Dockerfile
+    restart: unless-stopped
     environment:
       DATABASE_URL: ${PRIORITASK_DATABASE_URL:-sqlite:////app/data/prioritask.db}
       DEBUG: "false"
@@ -24,9 +26,11 @@ services:
       start_period: 10s
 
   frontend:
+    image: "${NCOLYSE_FRONTEND_IMAGE:-shreyajolapara/ncolyse-frontend}:${NCOLYSE_DEPLOYMENT_TAG:-1.0}"
     build:
       context: .
       dockerfile: frontend/Dockerfile
+    restart: unless-stopped
     depends_on:
       backend:
         condition: service_healthy

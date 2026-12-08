@@ -1,41 +1,65 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    color-scheme: dark;
-    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-
-  html,
-  body {
-    background-color: #171717;
-    color: #F5F5F5;
-    margin: 0;
-    padding: 0;
-    overflow-x: hidden;
-  }
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle dotted matrix background matching the reference aesthetic */
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: #f3f5f0;
+  background: #101210;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #d6ff62;
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #111310;
+  background: rgba(214, 255, 98, 0.72);
+}
+
 .bg-dot-matrix {
-  background-color: #171717;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-color: #101210;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-/* Hatched diagonal bar style for weekly productivity chart */
 .bar-hatched {
-  background-color: #7c7c7c;
+  background-color: #777e76;
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.16) 0px,
+    rgba(255, 255, 255, 0.16) 0,
     rgba(255, 255, 255, 0.16) 3px,
     transparent 3px,
     transparent 7px
   );
 }
 
-/* Subtle custom scrollbar for dark cards */
+.custom-scrollbar {
+  scrollbar-color: #444a42 transparent;
+  scrollbar-width: thin;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -46,10 +70,6 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #414141;
   border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #555555;
+  background: #444a42;
 }

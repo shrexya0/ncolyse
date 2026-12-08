@@ -4,10 +4,10 @@ import { formatShortDate } from '../services/taskStorage'
 import { CloseIcon, SparklesIcon, TrashIcon } from './Icons'
 
 const PRIORITY_BADGE_COLORS = {
-  Critical: 'bg-[#E49585] text-[#171717]',
-  High: 'bg-[#E49585]/20 text-[#E49585]',
-  Medium: 'bg-[#A9C9E8]/20 text-[#A9C9E8]',
-  Low: 'bg-[#9DDDD0]/20 text-[#9DDDD0]',
+  Critical: 'bg-[#ff806b] text-[#171717]',
+  High: 'bg-[#3861ff]/20 text-[#a8b9ff]',
+  Medium: 'bg-[#b8c2b9]/15 text-[#c2cbc3]',
+  Low: 'bg-[#d6ff62]/15 text-[#d6ff62]',
 }
 
 function TaskModalForm({
@@ -98,11 +98,12 @@ function TaskModalForm({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#AFAFAF] mb-1.5">
+            <label htmlFor="task-title" className="block text-xs font-medium text-[#AFAFAF] mb-1.5">
               Task Description
             </label>
             <input
               type="text"
+              id="task-title"
               autoFocus
               disabled={submitting}
               value={title}
@@ -111,21 +112,22 @@ function TaskModalForm({
                 if (error) setError('')
               }}
               placeholder="e.g., Buy a pen for my exam today"
-              className="w-full rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder-[#AFAFAF]/60 outline-none focus:border-[#A9C9E8] disabled:opacity-60"
+              className="w-full rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder-[#AFAFAF]/60 outline-none focus:border-[#d6ff62] disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#AFAFAF] mb-1.5">
+            <label htmlFor="task-context" className="block text-xs font-medium text-[#AFAFAF] mb-1.5">
               Additional Context (Optional)
             </label>
             <textarea
               rows={3}
+              id="task-context"
               disabled={submitting}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional details, dependencies, or constraints (e.g., exam starts at 2pm, shop closes early)..."
-              className="w-full rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder-[#AFAFAF]/60 outline-none focus:border-[#A9C9E8] resize-none disabled:opacity-60"
+              className="w-full rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder-[#AFAFAF]/60 outline-none focus:border-[#d6ff62] resize-none disabled:opacity-60"
             />
           </div>
 
@@ -133,7 +135,7 @@ function TaskModalForm({
           <div className="rounded-2xl bg-[#292929] border border-[#414141] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#9DDDD0]/15 text-[#9DDDD0]">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#d6ff62]/15 text-[#d6ff62]">
                   <SparklesIcon className="w-3.5 h-3.5" />
                 </span>
                 <span className="text-xs font-semibold text-[#F5F5F5]">
@@ -184,7 +186,7 @@ function TaskModalForm({
                     <span className="text-[#AFAFAF] block">
                       Execution Rank
                     </span>
-                    <span className="font-semibold text-[#9DDDD0]">
+                    <span className="font-semibold text-[#d6ff62]">
                       {task.aiOrder ? `#${task.aiOrder} in queue` : task.status}
                       {task.scheduleConfidence
                         ? ` (${task.scheduleConfidence})`
@@ -200,13 +202,13 @@ function TaskModalForm({
                 )}
 
                 {task.clarificationQuestion && (
-                  <div className="rounded-xl border border-[#A9C9E8]/30 bg-[#A9C9E8]/10 px-3 py-2 text-xs text-[#A9C9E8]">
+                  <div className="rounded-xl border border-[#3861ff]/30 bg-[#3861ff]/10 px-3 py-2 text-xs text-[#a8b9ff]">
                     <span className="font-semibold">Clarification helpful: </span>
                     {task.clarificationQuestion}
                   </div>
                 )}
 
-                <p className="text-[11px] text-[#9DDDD0]/80">
+                <p className="text-[11px] text-[#d6ff62]/80">
                   Updating your task or adding context automatically
                   re-evaluates priority, schedule, and global order via Gemini.
                 </p>
@@ -223,7 +225,7 @@ function TaskModalForm({
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-[#E49585]/50 bg-[#E49585]/10 px-3.5 py-2.5 text-xs text-[#E49585]"
+              className="rounded-xl border border-[#ff806b]/50 bg-[#ff806b]/10 px-3.5 py-2.5 text-xs text-[#ff9a89]"
             >
               {error}
             </div>
@@ -235,7 +237,7 @@ function TaskModalForm({
                 type="button"
                 disabled={submitting}
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2 text-xs font-semibold text-[#E49585] hover:bg-[#333333] disabled:opacity-50 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#292929] border border-[#414141] px-3.5 py-2 text-xs font-semibold text-[#ff9a89] hover:bg-[#333333] disabled:opacity-50 transition cursor-pointer"
               >
                 <TrashIcon className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -256,7 +258,7 @@ function TaskModalForm({
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-xl bg-[#E49585] px-5 py-2 text-sm font-semibold text-[#171717] hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
+                className="rounded-xl bg-[#d6ff62] px-5 py-2 text-sm font-semibold text-[#111310] hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
               >
                 {submitting
                   ? 'Gemini Analyzing...'

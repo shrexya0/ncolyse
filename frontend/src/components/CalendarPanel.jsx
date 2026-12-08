@@ -67,7 +67,7 @@ export default function CalendarPanel() {
           type="button"
           onClick={() => openCreateModal()}
           aria-label="Add task for Gemini scheduling"
-          className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] text-[#171717] flex items-center justify-center hover:bg-white transition cursor-pointer"
+          className="h-11 w-11 shrink-0 rounded-full bg-[#d6ff62] text-[#111310] flex items-center justify-center hover:bg-[#e3ff91] transition cursor-pointer"
         >
           <PlusIcon className="w-5 h-5" />
         </button>
@@ -99,7 +99,7 @@ export default function CalendarPanel() {
                 {day.dayNumber}
               </span>
               {isSelected && (
-                <span className="mt-1.5 h-0.5 w-8 rounded-full bg-[#A9C9E8]" />
+                <span className="mt-1.5 h-0.5 w-8 rounded-full bg-[#3861ff]" />
               )}
             </button>
           )
@@ -143,7 +143,7 @@ export default function CalendarPanel() {
                         }}
                         className={`rounded-2xl p-3.5 transition cursor-pointer flex gap-3 ${
                           isHighlighted
-                            ? 'bg-[#E49585] text-[#171717]'
+                            ? 'bg-[#d6ff62] text-[#111310]'
                             : 'bg-[#2F2F2F] hover:bg-[#353535] text-[#F5F5F5]'
                         }`}
                       >
@@ -184,7 +184,7 @@ export default function CalendarPanel() {
                               className={`self-start inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                 isHighlighted
                                   ? 'bg-[#171717]/15 text-[#171717]'
-                                  : 'bg-[#9DDDD0]/15 text-[#9DDDD0]'
+                                  : 'bg-[#d6ff62]/15 text-[#d6ff62]'
                               }`}
                             >
                               <SparklesIcon className="w-2.5 h-2.5" />
@@ -292,7 +292,7 @@ export default function CalendarPanel() {
                   className="w-full text-left rounded-xl bg-[#292929] hover:bg-[#333333] px-3 py-2 text-xs text-[#F5F5F5] flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span className="truncate">{item.title}</span>
-                  <span className="text-[10px] text-[#9DDDD0] shrink-0">
+                  <span className="text-[10px] text-[#d6ff62] shrink-0">
                     {item.priority}
                   </span>
                 </button>

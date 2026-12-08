@@ -14,8 +14,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from google.genai import errors as genai_errors
+from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -23,9 +24,11 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.api.v1.endpoints import tasks as task_endpoints  # noqa: E402
+from app.db import database  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.db.database import Base  # noqa: E402
 from app.models.task import Task  # noqa: E402
+from app.models.user import User  # noqa: E402
 from app.schemas.task import TaskCreate, TaskStatus, TaskUpdate  # noqa: E402
 from app.services import gemini_service  # noqa: E402
 
@@ -64,6 +67,9 @@ class TestAutomatedAiTaskManager(unittest.TestCase):
             autocommit=False, autoflush=False, bind=self.engine
         )
         self.db = TestingSession()
+        self.user = User(google_sub="test-google-sub")
+        self.db.add(self.user)
+        self.db.flush()
 
     def tearDown(self):
         self.db.close()
@@ -96,6 +102,93 @@ class TestAutomatedAiTaskManager(unittest.TestCase):
                 "clarification_question": clarification,
             }
         )
+
+    def test_task_reads_are_scoped_to_the_signed_in_user(self):
+        other_user = User(google_sub="another-google-sub")
+        own_task = Task(
+            owner_id=self.user.id,
+            title="My private task",
+            priority="Low",
+        )
+        other_task = Task(
+            owner_id=None,
+            title="Unassigned legacy task",
+            priority="Low",
+        )
+        self.db.add_all([other_user, own_task, other_task])
+        self.db.flush()
+        other_user_task = Task(
+            owner_id=other_user.id,
+            title="Another account's task",
+            priority="Low",
+        )
+        self.db.add(other_user_task)
+        self.db.commit()
+
+        visible = task_endpoints.list_tasks(
+            category=None,
+            priority=None,
+            status_filter=None,
+            db=self.db,
+            current_user=self.user,
+        )
+        self.assertEqual([task.id for task in visible], [own_task.id])
+        pending = task_endpoints.task_service._get_active_pending_tasks(
+            self.db,
+            self.user.id,
+        )
+        self.assertEqual([task.id for task in pending], [own_task.id])
+
+        with self.assertRaises(HTTPException) as raised:
+            task_endpoints.get_task(
+                other_user_task.id,
+                db=self.db,
+                current_user=self.user,
+            )
+        self.assertEqual(raised.exception.status_code, 404)
+
+        with self.assertRaises(HTTPException):
+            task_endpoints.update_task(
+                other_user_task.id,
+                TaskUpdate(status=TaskStatus.COMPLETED),
+                db=self.db,
+                current_user=self.user,
+            )
+        with self.assertRaises(HTTPException):
+            task_endpoints.delete_task(
+                other_user_task.id,
+                db=self.db,
+                current_user=self.user,
+            )
+
+    def test_existing_sqlite_tasks_migrate_without_being_assigned(self):
+        migration_engine = create_engine("sqlite:///:memory:")
+        with migration_engine.begin() as connection:
+            connection.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY)"))
+            connection.execute(
+                text("CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+            )
+            connection.execute(
+                text("INSERT INTO tasks (id, title) VALUES (1, 'Existing task')")
+            )
+
+        with (
+            patch.object(database, "engine", migration_engine),
+            patch.object(database, "SQLALCHEMY_DATABASE_URL", "sqlite:///:memory:"),
+        ):
+            database._ensure_sqlite_columns()
+
+        with migration_engine.connect() as connection:
+            columns = {
+                row[1] for row in connection.execute(text("PRAGMA table_info(tasks)"))
+            }
+            task = connection.execute(
+                text("SELECT id, title, owner_id FROM tasks WHERE id = 1")
+            ).one()
+        migration_engine.dispose()
+
+        self.assertIn("owner_id", columns)
+        self.assertEqual(tuple(task), (1, "Existing task", None))
 
     def test_single_and_global_ordering_and_status_toggle(self):
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -183,17 +276,24 @@ class TestAutomatedAiTaskManager(unittest.TestCase):
             t1 = task_endpoints.create_task(
                 TaskCreate(title="Buy a birthday present for my mother next month"),
                 db=self.db,
+                current_user=self.user,
             )
+            self.assertEqual(self.db.get(Task, t1.id).owner_id, self.user.id)
             self.assertEqual(t1.ai_order, 1)
 
             t2 = task_endpoints.create_task(
                 TaskCreate(title="Buy a pen for my exam today"),
                 db=self.db,
+                current_user=self.user,
             )
             self.assertEqual(t2.ai_order, 1)
 
             ordered = task_endpoints.list_tasks(
-                category=None, priority=None, status_filter=None, db=self.db
+                category=None,
+                priority=None,
+                status_filter=None,
+                db=self.db,
+                current_user=self.user,
             )
             self.assertEqual([x.id for x in ordered], [t2.id, t1.id])
             self.assertEqual([x.ai_order for x in ordered], [1, 2])
@@ -209,6 +309,7 @@ class TestAutomatedAiTaskManager(unittest.TestCase):
                 t2.id,
                 TaskUpdate(status=TaskStatus.COMPLETED),
                 db=self.db,
+                current_user=self.user,
             )
             mock_re.assert_not_called()
             mock_rank.assert_not_called()
@@ -216,7 +317,11 @@ class TestAutomatedAiTaskManager(unittest.TestCase):
             self.assertIsNone(completed.ai_order)
 
         remaining = task_endpoints.list_tasks(
-            category=None, priority=None, status_filter=None, db=self.db
+            category=None,
+            priority=None,
+            status_filter=None,
+            db=self.db,
+            current_user=self.user,
         )
         self.assertEqual(remaining[0].id, t1.id)
         self.assertEqual(remaining[0].ai_order, 1)

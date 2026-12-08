@@ -1,16 +1,27 @@
-# React + Vite
+# Ncolyse frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Ncolyse is a React and Vite task workspace. The interface uses the existing FastAPI task API and shared task context for task data, Gemini prioritisation, calendar scheduling, search, and statistics.
 
-Currently, two official plugins are available:
+## Routes
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `/dashboard` — live task metrics, weekly completion chart, date overview, and task list
+- `/tasks` — searchable task list with category and status filters
+- `/calendar` — weekly date selector and AI-suggested schedule
+- `/statistics` — completion and category/priority breakdowns
+- `/ai-assistant` — Gemini recommendation and active-task order
+- `/settings` — API connection and prioritisation controls
 
-## React Compiler
+The desktop shell uses a sidebar. At mobile widths it switches to a bottom navigation bar and stacks dashboard content.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Development
 
-## Expanding the Oxlint configuration
+From this directory:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```sh
+npm install
+npm run dev
+npm run build
+npm run lint
+```
+
+The Vite development server proxies `/api` requests to `http://127.0.0.1:8000` by default. Override the proxy target with `API_PROXY_TARGET`. For a deployed frontend, `VITE_API_BASE_URL` can provide the API base URL.

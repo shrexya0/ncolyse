@@ -4,7 +4,9 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.tasks import router as tasks_router
 from app.core.config import get_settings, verify_environment
@@ -40,6 +42,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if settings.SESSION_SECRET_KEY:
+    if len(settings.SESSION_SECRET_KEY) < 32:
+        raise RuntimeError("SESSION_SECRET_KEY must be at least 32 characters.")
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.SESSION_SECRET_KEY,
+        session_cookie="ncolyse_session",
+        max_age=8 * 60 * 60,
+        same_site="lax",
+        https_only=settings.AUTH_COOKIE_SECURE,
+    )
+
 
 @app.exception_handler(SQLAlchemyError)
 async def sqlalchemy_exception_handler(_request: Request, _exc: SQLAlchemyError):
@@ -61,4 +75,5 @@ async def read_root() -> dict[str, str]:
 
 
 app.include_router(health_router, prefix="/api")
+app.include_router(auth_router, prefix="/api/v1/auth")
 app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["Tasks"])

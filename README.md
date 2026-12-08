@@ -88,7 +88,11 @@ Backend endpoints:
 |---|---|
 | API Root | http://localhost:8000/ |
 | Health Check | http://localhost:8000/api/health |
+| Google sign-in | http://localhost:5173/api/v1/auth/google |
+| Authentication status | http://localhost:5173/api/v1/auth/session |
 | Swagger Documentation | http://localhost:8000/docs |
+
+For Google sign-in setup, copy `.env.example` to `backend/.env`, fill in the backend-only OAuth credentials, and follow [DOCKER_SETUP.md](DOCKER_SETUP.md). All task APIs require a Google session and scope tasks and Gemini recommendations to the signed-in account. Any Google account can create an account. Existing tasks are left unassigned during the database migration and remain hidden until explicitly reviewed and assigned.
 
 ### 3. Start the Frontend
 

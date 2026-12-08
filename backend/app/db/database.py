@@ -64,6 +64,7 @@ def _ensure_sqlite_columns() -> None:
         "ai_order": "INTEGER",
         "requires_immediate_attention": "BOOLEAN DEFAULT 0",
         "clarification_question": "TEXT",
+        "owner_id": "INTEGER REFERENCES users(id) ON DELETE CASCADE",
     }
 
     with engine.begin() as conn:
@@ -78,6 +79,7 @@ def _ensure_sqlite_columns() -> None:
 
 def init_db() -> None:
     """Import ORM models, create tables, and migrate missing SQLite columns."""
+    import app.models.user  # noqa: F401
     import app.models.task  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
